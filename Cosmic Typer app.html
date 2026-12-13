@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Miss Jenny AI — Cosmic Bongo Typing Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cosmic: #060814;
+      --cyan-glow: #38bdf8;
+      --magenta-glow: #e879f9;
+      --gold-glow: #fde047;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-cosmic);
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(circle at 18% 22%, rgba(56, 189, 248, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 82% 75%, rgba(232, 121, 249, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 50% 50%, #090d22 0%, #04050c 100%);
+    }
+
+    .font-orbitron {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-panel {
+      background: rgba(11, 16, 36, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .stage-frame {
+      position: relative;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow:
+        0 0 40px rgba(56, 189, 248, 0.16),
+        0 0 80px rgba(232, 121, 249, 0.12),
+        inset 0 0 24px rgba(56, 189, 248, 0.12);
+      background: #050712;
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      max-height: 64vh;
+    }
+
+    canvas#stageCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Custom Range Input */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(30, 41, 59, 0.85);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #e879f9);
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+      border: 1px solid #fff;
+    }
+
+    /* Terminal Textarea */
+    textarea#typingTerminal {
+      user-select: text;
+      resize: none;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(56, 189, 248, 0.4) rgba(15, 23, 42, 0.4);
+    }
+
+    textarea#typingTerminal::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    textarea#typingTerminal::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.4);
+      border-radius: 999px;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.75; }
+      50% { opacity: 1; }
+    }
+
+    .status-dot {
+      animation: pulseGlow 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5 gap-3 sm:gap-4 max-w-7xl mx-auto w-full">
+
+  <!-- Top Control Bar -->
+  <header class="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 z-20">
+    <!-- Brand & Status -->
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-fuchsia-500 p-[1.5px] shadow-lg shadow-sky-500/20">
+        <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
+          <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 14.5 9.5 22 12 14.5 14.5 12 22 9.5 14.5 2 12 9.5 9.5 12 2" />
+          </svg>
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-orbitron font-bold text-sm sm:text-base tracking-wider bg-gradient-to-r from-sky-300 via-white to-fuchsia-300 bg-clip-text text-transparent">
+            MISS JENNY AI
+          </h1>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-400/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-400 status-dot"></span>
+            Neural Sync
+          </span>
+        </div>
+        <p class="text-xs text-slate-400 hidden sm:block">Type anywhere on your keyboard or tap the hologram keys</p>
+      </div>
+    </div>
+
+    <!-- Live Metrics -->
+    <div class="flex items-center gap-2 sm:gap-4 bg-slate-950/60 px-3.5 py-1.5 rounded-xl border border-slate-800/90">
+      <div class="text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Speed</div>
+        <div class="font-orbitron text-sm sm:text-base font-bold text-sky-400"><span id="wpmDisplay">0</span> <span class="text-[10px] text-slate-400">WPM</span></div>
+      </div>
+      <div class="h-6 w-[1px] bg-slate-800"></div>
+      <div class="text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Total Taps</div>
+        <div id="tapsDisplay" class="font-orbitron text-sm sm:text-base font-bold text-fuchsia-400">0</div>
+      </div>
+      <div class="h-6 w-[1px] bg-slate-800 hidden md:block"></div>
+      <div class="text-center hidden md:block">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Active Hand</div>
+        <div id="handIndicator" class="font-mono-code text-xs font-bold text-amber-300">IDLE</div>
+      </div>
+    </div>
+
+    <!-- Controls: Sound, Intensity, Toggles, Upload -->
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Sound Selector -->
+      <div class="flex items-center gap-1.5 bg-slate-900/80 border border-slate-700/70 rounded-xl px-2.5 py-1.5">
+        <svg class="w-4 h-4 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 5L6 9H2v6h4l5 4V5z" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <select id="soundMode" aria-label="Sound Effect Mode" class="bg-transparent text-xs font-medium text-slate-200 focus:outline-none cursor-pointer">
+          <option value="cyber" class="bg-slate-900">Cyber Hologram</option>
+          <option value="mech" class="bg-slate-900">Mechanical Switch</option>
+          <option value="bongo" class="bg-slate-900">Bongo Tap</option>
+          <option value="mute" class="bg-slate-900">Mute</option>
+        </select>
+      </div>
+
+      <!-- Intensity Slider -->
+      <div class="hidden lg:flex items-center gap-2 bg-slate-900/80 border border-slate-700/70 rounded-xl px-3 py-1.5">
+        <span class="text-[11px] font-medium text-slate-300">Bounce</span>
+        <input id="intensitySlider" type="range" min="0.4" max="2.0" step="0.1" value="1.1" class="w-20" />
+      </div>
+
+      <!-- Toggle Hologram Keyboard -->
+      <button id="toggleHoloBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition cursor-pointer">
+        Holo-Keys: ON
+      </button>
+
+      <!-- Toggle Cosmic Glow -->
+      <button id="toggleGlowBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/40 hover:bg-fuchsia-500/30 transition cursor-pointer">
+        Aura: ON
+      </button>
+
+      <!-- Upload Custom Image -->
+      <label class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-sky-500 to-fuchsia-600 hover:from-sky-400 hover:to-fuchsia-500 text-white shadow-md shadow-sky-500/20 transition cursor-pointer flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+        <span>Custom Image</span>
+        <input id="imageUploadInput" type="file" accept="image/*" class="hidden" />
+      </label>
+
+      <button id="resetImageBtn" type="button" title="Restore Miss_Jenny_AI.jpeg" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer">
+        Reset Default
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Interactive Stage -->
+  <main class="flex-1 flex flex-col items-center justify-center w-full">
+    <div id="stageContainer" class="stage-frame">
+      <canvas id="stageCanvas"></canvas>
+
+      <!-- Subtle Floating Toast Notification -->
+      <div id="toastBanner" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute top-4 right-4 bg-slate-950/85 border border-sky-400/50 text-sky-200 text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg backdrop-blur-md">
+        Copied to clipboard!
+      </div>
+
+      <!-- Quick Calibration Hint on Bottom Right of Canvas -->
+      <div class="hidden sm:flex items-center gap-2 absolute bottom-3 right-3 bg-slate-950/65 backdrop-blur-md border border-slate-700/60 px-2.5 py-1 rounded-lg text-[11px] text-slate-300 pointer-events-none">
+        <span class="inline-block w-2 h-2 rounded-full bg-cyan-400"></span>
+        <span>Left Keys: Upper Hand</span>
+        <span class="text-slate-600">|</span>
+        <span class="inline-block w-2 h-2 rounded-full bg-fuchsia-400"></span>
+        <span>Right Keys: Lower Hand</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Live Holographic Typing Terminal -->
+  <section class="glass-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#e879f9]"></span>
+        <span class="font-orbitron text-xs font-semibold tracking-wider text-slate-200 uppercase">Holographic Uplink Terminal</span>
+        <span id="lastKeyBadge" class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 font-mono-code text-[11px] text-sky-300">
+          READY
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="demoTypeBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 hover:bg-indigo-500/30 transition cursor-pointer">
+          Auto-Type Demo
+        </button>
+        <button id="copyTextBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition cursor-pointer">
+          Copy Text
+        </button>
+        <button id="clearTextBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-400/30 hover:bg-rose-500/25 transition cursor-pointer">
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <textarea
+      id="typingTerminal"
+      rows="2"
+      placeholder="Start typing anywhere on your keyboard to watch Miss Jenny AI type with you in real time..."
+      class="w-full bg-slate-950/75 border border-sky-500/25 focus:border-sky-400/70 rounded-xl px-3.5 py-2.5 font-mono-code text-sm text-sky-100 placeholder-slate-500 focus:outline-none transition"
+    ></textarea>
+  </section>
+
+  <script>
+    /**
+     * Miss Jenny AI — Cosmic Bongo Typing Studio
+     * Interactive HTML5 Canvas character animator with hand region mesh/slice warping,
+     * reactive holographic sci-fi keyboard, Web Audio API synth, and cosmic aura particles.
+     */
+    (() => {
+      // =========================================================================
+      // 1. DOM ELEMENTS & STATE
+      // =========================================================================
+      const canvas = document.getElementById('stageCanvas');
+      const ctx = canvas.getContext('2d');
+      const terminal = document.getElementById('typingTerminal');
+      const wpmDisplay = document.getElementById('wpmDisplay');
+      const tapsDisplay = document.getElementById('tapsDisplay');
+      const handIndicator = document.getElementById('handIndicator');
+      const lastKeyBadge = document.getElementById('lastKeyBadge');
+      const soundModeSelect = document.getElementById('soundMode');
+      const intensitySlider = document.getElementById('intensitySlider');
+      const toggleHoloBtn = document.getElementById('toggleHoloBtn');
+      const toggleGlowBtn = document.getElementById('toggleGlowBtn');
+      const imageUploadInput = document.getElementById('imageUploadInput');
+      const resetImageBtn = document.getElementById('resetImageBtn');
+      const copyTextBtn = document.getElementById('copyTextBtn');
+      const clearTextBtn = document.getElementById('clearTextBtn');
+      const demoTypeBtn = document.getElementById('demoTypeBtn');
+      const toastBanner = document.getElementById('toastBanner');
+
+      const DEFAULT_IMAGE_SRC = 'Miss_Jenny_AI.jpeg';
+
+      const state = {
+        img: new Image(),
+        imgLoaded: false,
+        isCustomImage: false,
+        showHoloKeys: true,
+        showAura: true,
+        intensity: 1.1,
+        totalTaps: 0,
+        tapTimestamps: [],
+        // Physics springs for Bongo-style animation
+        headBounce: 0,
+        headVel: 0,
+        leftHandTap: 0,   // Upper/left raised hand in image (around x: 0.28, y: 0.64)
+        leftHandVel: 0,
+        rightHandTap: 0,  // Lower/right hand in image (around x: 0.36, y: 0.77)
+        rightHandVel: 0,
+        corePulse: 0,
+        starPulse: 0,
+        eyePulse: 0,
+        alternator: false,
+        activeKeys: new Map(), // code -> { pressTime, hand, label }
+        particles: [],
+        ambientStars: [],
+        ripples: [],
+        demoInterval: null
+      };
+
+      // =========================================================================
+      // 2. IMAGE LOADING & HIGH-RES PROCEDURAL FALLBACK
+      // =========================================================================
+      function loadCharacterImage(src, isCustom = false) {
+        const image = new Image();
+        image.crossOrigin = 'anonymous';
+        image.onload = () => {
+          state.img = image;
+          state.imgLoaded = true;
+          state.isCustomImage = isCustom;
+          resetImageBtn.classList.toggle('hidden', !isCustom);
+        };
+        image.onerror = () => {
+          // If the local file isn't found in standalone preview, synthesize a cosmic fallback portrait
+          createFallbackCanvasImage();
+        };
+        image.src = src;
+      }
+
+      function createFallbackCanvasImage() {
+        const off = document.createElement('canvas');
+        off.width = 1600;
+        off.height = 900;
+        const octx = off.getContext('2d');
+
+        // Deep nebula background
+        const bg = octx.createRadialGradient(800, 450, 80, 800, 450, 900);
+        bg.addColorStop(0, '#172047');
+        bg.addColorStop(0.5, '#0b1026');
+        bg.addColorStop(1, '#04060f');
+        octx.fillStyle = bg;
+        octx.fillRect(0, 0, 1600, 900);
+
+        // Nebula clouds
+        const neb1 = octx.createRadialGradient(420, 320, 20, 420, 320, 380);
+        neb1.addColorStop(0, 'rgba(192, 132, 252, 0.25)');
+        neb1.addColorStop(1, 'transparent');
+        octx.fillStyle = neb1;
+        octx.fillRect(0, 0, 1600, 900);
+
+        const neb2 = octx.createRadialGradient(1250, 520, 20, 1250, 520, 420);
+        neb2.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+        neb2.addColorStop(1, 'transparent');
+        octx.fillStyle = neb2;
+        octx.fillRect(0, 0, 1600, 900);
+
+        // Starfield
+        for (let i = 0; i < 240; i++) {
+          octx.fillStyle = `rgba(255,255,255,${0.25 + Math.random() * 0.75})`;
+          octx.beginPath();
+          octx.arc(Math.random() * 1600, Math.random() * 900, Math.random() * 2.2, 0, Math.PI * 2);
+          octx.fill();
+        }
+
+        // Stylized Cybernetic Figure Silhouette aligned to Miss Jenny AI coordinates
+        octx.save();
+        // Torso & Shoulders
+        const armorGrad = octx.createLinearGradient(680, 360, 960, 880);
+        armorGrad.addColorStop(0, '#cbd5e1');
+        armorGrad.addColorStop(0.5, '#64748b');
+        armorGrad.addColorStop(1, '#1e293b');
+        octx.fillStyle = armorGrad;
+        octx.beginPath();
+        octx.ellipse(815, 650, 155, 270, 0, 0, Math.PI * 2);
+        octx.fill();
+
+        // Head
+        octx.fillStyle = '#cbd5e1';
+        octx.beginPath();
+        octx.ellipse(815, 255, 92, 115, 0, 0, Math.PI * 2);
+        octx.fill();
+
+        // Cyber Dreadlocks
+        octx.strokeStyle = '#334155';
+        octx.lineWidth = 12;
+        for (let i = -5; i <= 5; i++) {
+          octx.beginPath();
+          octx.moveTo(815 + i * 16, 155);
+          octx.bezierCurveTo(815 + i * 38, 320, 790 + i * 45, 480, 770 + i * 48, 610);
+          octx.stroke();
+        }
+
+        // Glowing Eyes & Third Eye
+        octx.fillStyle = '#38bdf8';
+        octx.shadowColor = '#38bdf8';
+        octx.shadowBlur = 22;
+        octx.beginPath();
+        octx.arc(780, 265, 14, 0, Math.PI * 2);
+        octx.arc(850, 265, 14, 0, Math.PI * 2);
+        octx.fill();
+
+        octx.fillStyle = '#e879f9';
+        octx.beginPath();
+        octx.arc(815, 200, 13, 0, Math.PI * 2);
+        octx.fill();
+
+        // Yin-Yang Chest Core
+        octx.beginPath();
+        octx.arc(790, 520, 48, 0, Math.PI * 2);
+        octx.fillStyle = '#38bdf8';
+        octx.fill();
+
+        // Raised Hands
+        octx.fillStyle = '#94a3b8';
+        octx.beginPath();
+        octx.ellipse(475, 575, 55, 28, -0.35, 0, Math.PI * 2);
+        octx.ellipse(575, 695, 65, 28, -0.15, 0, Math.PI * 2);
+        octx.fill();
+
+        // Floating Star Hologram
+        octx.fillStyle = '#fef08a';
+        octx.shadowColor = '#38bdf8';
+        octx.shadowBlur = 35;
+        octx.beginPath();
+        octx.moveTo(475, 390);
+        octx.lineTo(490, 435);
+        octx.lineTo(535, 450);
+        octx.lineTo(490, 465);
+        octx.lineTo(475, 510);
+        octx.lineTo(460, 465);
+        octx.lineTo(415, 450);
+        octx.lineTo(460, 435);
+        octx.closePath();
+        octx.fill();
+        octx.restore();
+
+        const fallbackImg = new Image();
+        fallbackImg.onload = () => {
+          state.img = fallbackImg;
+          state.imgLoaded = true;
+        };
+        fallbackImg.src = off.toDataURL('image/png');
+      }
+
+      loadCharacterImage(DEFAULT_IMAGE_SRC, false);
+
+      // =========================================================================
+      // 3. WEB AUDIO API SYNTHESIZER (ZERO EXTERNAL DEPENDENCIES)
+      // =========================================================================
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function playKeySound(hand = 'left', isSpace = false) {
+        const mode = soundModeSelect.value;
+        if (mode === 'mute') return;
+
+        ensureAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+
+        if (mode === 'cyber') {
+          // Crystalline futuristic hologram blip
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = isSpace ? 'triangle' : 'sine';
+          const baseFreq = isSpace ? 320 : hand === 'left' ? 620 + Math.random() * 90 : 780 + Math.random() * 110;
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.055);
+
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (mode === 'mech') {
+          // Tactile mechanical keyswitch thock + click
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          const startFreq = isSpace ? 170 : hand === 'left' ? 260 : 295;
+          osc.frequency.setValueAtTime(startFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(65, now + 0.045);
+
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        } else if (mode === 'bongo') {
+          // Classic Bongo Cat percussive drum tap
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          const pitch = isSpace ? 145 : hand === 'left' ? 215 : 275;
+          osc.frequency.setValueAtTime(pitch * 1.35, now);
+          osc.frequency.exponentialRampToValueAtTime(pitch * 0.65, now + 0.09);
+
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        }
+      }
+
+      // =========================================================================
+      // 4. KEYBOARD MAPPING & HOLOGRAPHIC KEYBOARD LAYOUT
+      // =========================================================================
+      const LEFT_HAND_CODES = new Set([
+        'Escape', 'Backquote', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5',
+        'Tab', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT',
+        'CapsLock', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG',
+        'ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB',
+        'ControlLeft', 'MetaLeft', 'AltLeft'
+      ]);
+
+      const HOLO_ROWS = [
+        [
+          { code: 'KeyQ', label: 'Q', hand: 'left' },
+          { code: 'KeyW', label: 'W', hand: 'left' },
+          { code: 'KeyE', label: 'E', hand: 'left' },
+          { code: 'KeyR', label: 'R', hand: 'left' },
+          { code: 'KeyT', label: 'T', hand: 'left' },
+          { code: 'KeyY', label: 'Y', hand: 'right' },
+          { code: 'KeyU', label: 'U', hand: 'right' },
+          { code: 'KeyI', label: 'I', hand: 'right' },
+          { code: 'KeyO', label: 'O', hand: 'right' },
+          { code: 'KeyP', label: 'P', hand: 'right' }
+        ],
+        [
+          { code: 'KeyA', label: 'A', hand: 'left' },
+          { code: 'KeyS', label: 'S', hand: 'left' },
+          { code: 'KeyD', label: 'D', hand: 'left' },
+          { code: 'KeyF', label: 'F', hand: 'left' },
+          { code: 'KeyG', label: 'G', hand: 'left' },
+          { code: 'KeyH', label: 'H', hand: 'right' },
+          { code: 'KeyJ', label: 'J', hand: 'right' },
+          { code: 'KeyK', label: 'K', hand: 'right' },
+          { code: 'KeyL', label: 'L', hand: 'right' },
+          { code: 'Enter', label: '↵', hand: 'right' }
+        ],
+        [
+          { code: 'KeyZ', label: 'Z', hand: 'left' },
+          { code: 'KeyX', label: 'X', hand: 'left' },
+          { code: 'KeyC', label: 'C', hand: 'left' },
+          { code: 'KeyV', label: 'V', hand: 'left' },
+          { code: 'KeyB', label: 'B', hand: 'left' },
+          { code: 'KeyN', label: 'N', hand: 'right' },
+          { code: 'KeyM', label: 'M', hand: 'right' },
+          { code: 'Backspace', label: '⌫', hand: 'right' }
+        ],
+        [
+          { code: 'Space', label: 'COSMIC SPACE', hand: 'both', wide: true }
+        ]
+      ];
+
+      let renderedKeyHitboxes = [];
+
+      function classifyHand(code) {
+        if (code === 'Space') return 'both';
+        if (LEFT_HAND_CODES.has(code)) return 'left';
+        if (code.startsWith('Key') || code.startsWith('Digit') || code.startsWith('Arrow') ||
+            ['Enter', 'Backspace', 'ShiftRight', 'BracketLeft', 'BracketRight', 'Semicolon', 'Quote', 'Comma', 'Period', 'Slash', 'Minus', 'Equal'].includes(code)) {
+          return 'right';
+        }
+        // Fallback alternation for unknown keys
+        state.alternator = !state.alternator;
+        return state.alternator ? 'left' : 'right';
+      }
+
+      // =========================================================================
+      // 5. PARTICLE & RIPPLE SYSTEMS
+      // =========================================================================
+      function initAmbientStars() {
+        state.ambientStars = [];
+        for (let i = 0; i < 42; i++) {
+          state.ambientStars.push({
+            nx: Math.random(),
+            ny: Math.random(),
+            size: 1 + Math.random() * 2.2,
+            speed: 0.4 + Math.random() * 1.4,
+            phase: Math.random() * Math.PI * 2,
+            hue: Math.random() > 0.5 ? '#38bdf8' : '#e879f9'
+          });
+        }
+      }
+      initAmbientStars();
+
+      function spawnTapEffects(hand, W, H) {
+        // Coordinates aligned to Miss Jenny AI's hands & floating star
+        const leftHandPos = { x: W * 0.295, y: H * 0.655 };
+        const rightHandPos = { x: W * 0.375, y: H * 0.775 };
+        const starPos = { x: W * 0.295, y: H * 0.505 };
+
+        const targets = [];
+        if (hand === 'left' || hand === 'both') targets.push({ ...leftHandPos, color: '#38bdf8' });
+        if (hand === 'right' || hand === 'both') targets.push({ ...rightHandPos, color: '#e879f9' });
+
+        targets.forEach((pt) => {
+          // Expanding energy ripple
+          state.ripples.push({
+            x: pt.x,
+            y: pt.y,
+            radius: 6,
+            maxRadius: 56 * state.intensity,
+            alpha: 0.9,
+            color: pt.color
+          });
+
+          // Sparkling cosmic particles
+          const count = hand === 'both' ? 10 : 7;
+          for (let i = 0; i < count; i++) {
+            const angle = -Math.PI * 0.1 - Math.random() * Math.PI * 0.85;
+            const speed = (1.8 + Math.random() * 3.8) * state.intensity;
+            state.particles.push({
+              x: pt.x + (Math.random() - 0.5) * 24,
+              y: pt.y + (Math.random() - 0.5) * 14,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 0.6,
+              size: 2 + Math.random() * 3.2,
+              alpha: 1,
+              decay: 0.022 + Math.random() * 0.018,
+              color: i % 2 === 0 ? pt.color : '#fde047',
+              isStar: i % 3 === 0
+            });
+          }
+        });
+
+        // Subtle shimmer burst from the floating star hologram
+        for (let i = 0; i < 3; i++) {
+          const a = Math.random() * Math.PI * 2;
+          state.particles.push({
+            x: starPos.x,
+            y: starPos.y,
+            vx: Math.cos(a) * 1.4,
+            vy: Math.sin(a) * 1.4,
+            size: 2.4,
+            alpha: 0.9,
+            decay: 0.028,
+            color: '#fef08a',
+            isStar: true
+          });
+        }
+      }
+
+      // =========================================================================
+      // 6. TRIGGER KEYSTROKE ANIMATION & METRICS
+      // =========================================================================
+      function triggerKeystroke(code, displayLabel, appendToTerminal = false) {
+        const hand = classifyHand(code);
+        const isSpace = code === 'Space';
+        const intensity = state.intensity;
+
+        // Impulse forces for spring-damped Bongo Cat bounce
+        state.headVel += (isSpace ? 9.5 : 6.2) * intensity;
+        state.corePulse = Math.min(1.5, state.corePulse + 0.75);
+        state.starPulse = Math.min(1.5, state.starPulse + 0.85);
+        state.eyePulse = Math.min(1.5, state.eyePulse + 0.9);
+
+        if (hand === 'left' || hand === 'both') {
+          state.leftHandVel += (isSpace ? 16 : 14.5) * intensity;
+        }
+        if (hand === 'right' || hand === 'both') {
+          state.rightHandVel += (isSpace ? 16 : 14.5) * intensity;
+        }
+
+        // Track active key highlight
+        state.activeKeys.set(code, {
+          pressTime: performance.now(),
+          hand,
+          label: displayLabel
+        });
+
+        // Update counters & WPM
+        const now = performance.now();
+        state.totalTaps += 1;
+        state.tapTimestamps.push(now);
+        tapsDisplay.textContent = state.totalTaps.toLocaleString();
+        lastKeyBadge.textContent = displayLabel.toUpperCase();
+
+        handIndicator.textContent = hand === 'both' ? 'DUAL TAP' : hand === 'left' ? 'LEFT HAND' : 'RIGHT HAND';
+        handIndicator.className = `font-mono-code text-xs font-bold ${
+          hand === 'both' ? 'text-amber-300' : hand === 'left' ? 'text-sky-400' : 'text-fuchsia-400'
+        }`;
+
+        // Spawn visual particles
+        const rect = canvas.getBoundingClientRect();
+        spawnTapEffects(hand, rect.width, rect.height);
+
+        // Play synthesized audio
+        playKeySound(hand, isSpace);
+
+        // If triggered via virtual holographic key click/tap, mirror into terminal text
+        if (appendToTerminal) {
+          if (code === 'Backspace') {
+            terminal.value = terminal.value.slice(0, -1);
+          } else if (code === 'Enter') {
+            terminal.value += '\n';
+          } else if (code === 'Space') {
+            terminal.value += ' ';
+          } else if (displayLabel.length === 1) {
+            terminal.value += displayLabel.toLowerCase();
+          }
+          terminal.scrollTop = terminal.scrollHeight;
+        }
+      }
+
+      function updateWPM() {
+        const now = performance.now();
+        // Keep keystrokes from the last 10 seconds for snappy live WPM
+        const windowMs = 10000;
+        state.tapTimestamps = state.tapTimestamps.filter((t) => now - t <= windowMs);
+        const charsInWindow = state.tapTimestamps.length;
+        const wpm = Math.round((charsInWindow / 5) * (60000 / windowMs));
+        wpmDisplay.textContent = wpm;
+      }
+
+      // =========================================================================
+      // 7. GLOBAL & TERMINAL EVENT LISTENERS
+      // =========================================================================
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        // Avoid double-triggering if user is holding modifier combos like Ctrl+C
+        const label = e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+        triggerKeystroke(e.code, label, false);
+
+        // If user isn't focused in the terminal textarea or a select/input, route printable typing into terminal automatically
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag !== 'TEXTAREA' && activeTag !== 'INPUT' && activeTag !== 'SELECT') {
+          if (e.key === 'Backspace') {
+            terminal.value = terminal.value.slice(0, -1);
+          } else if (e.key === 'Enter') {
+            terminal.value += '\n';
+          } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            terminal.value += e.key;
+          }
+          terminal.scrollTop = terminal.scrollHeight;
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        state.activeKeys.delete(e.code);
+      });
+
+      // Canvas click / touch support for holographic keys & direct character tapping
+      function handleCanvasPointer(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+
+        // Check holographic key hitboxes first
+        if (state.showHoloKeys) {
+          for (const keyBox of renderedKeyHitboxes) {
+            if (x >= keyBox.x && x <= keyBox.x + keyBox.w && y >= keyBox.y && y <= keyBox.y + keyBox.h) {
+              triggerKeystroke(keyBox.code, keyBox.label, true);
+              setTimeout(() => state.activeKeys.delete(keyBox.code), 130);
+              return;
+            }
+          }
+        }
+
+        // Otherwise tap left or right side of stage to animate corresponding hand
+        const isLeft = x < rect.width * 0.35;
+        const code = isLeft ? 'KeyF' : 'KeyJ';
+        const label = isLeft ? 'L-TAP' : 'R-TAP';
+        triggerKeystroke(code, label, false);
+        setTimeout(() => state.activeKeys.delete(code), 130);
+      }
+
+      canvas.addEventListener('mousedown', (e) => {
+        handleCanvasPointer(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          e.preventDefault();
+          for (let i = 0; i < e.touches.length; i++) {
+            handleCanvasPointer(e.touches[i].clientX, e.touches[i].clientY);
+          }
+        }
+      }, { passive: false });
+
+      // Toolbar Controls
+      intensitySlider.addEventListener('input', (e) => {
+        state.intensity = parseFloat(e.target.value);
+      });
+
+      toggleHoloBtn.addEventListener('click', () => {
+        state.showHoloKeys = !state.showHoloKeys;
+        toggleHoloBtn.textContent = `Holo-Keys: ${state.showHoloKeys ? 'ON' : 'OFF'}`;
+        toggleHoloBtn.className = state.showHoloKeys
+          ? 'px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 text-slate-400 border border-slate-700 hover:bg-slate-700 transition cursor-pointer';
+      });
+
+      toggleGlowBtn.addEventListener('click', () => {
+        state.showAura = !state.showAura;
+        toggleGlowBtn.textContent = `Aura: ${state.showAura ? 'ON' : 'OFF'}`;
+        toggleGlowBtn.className = state.showAura
+          ? 'px-3 py-1.5 rounded-xl text-xs font-medium bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/40 hover:bg-fuchsia-500/30 transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800/80 text-slate-400 border border-slate-700 hover:bg-slate-700 transition cursor-pointer';
+      });
+
+      imageUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          loadCharacterImage(ev.target.result, true);
+          showToast('Custom image loaded onto stage!');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      resetImageBtn.addEventListener('click', () => {
+        loadCharacterImage(DEFAULT_IMAGE_SRC, false);
+        imageUploadInput.value = '';
+        showToast('Restored Miss_Jenny_AI.jpeg');
+      });
+
+      function showToast(msg) {
+        toastBanner.textContent = msg;
+        toastBanner.classList.remove('opacity-0');
+        clearTimeout(toastBanner._timer);
+        toastBanner._timer = setTimeout(() => {
+          toastBanner.classList.add('opacity-0');
+        }, 2000);
+      }
+
+      copyTextBtn.addEventListener('click', () => {
+        terminal.select();
+        document.execCommand('copy');
+        window.getSelection().removeAllRanges();
+        showToast('Terminal text copied to clipboard!');
+      });
+
+      clearTextBtn.addEventListener('click', () => {
+        terminal.value = '';
+        state.totalTaps = 0;
+        state.tapTimestamps = [];
+        tapsDisplay.textContent = '0';
+        wpmDisplay.textContent = '0';
+        lastKeyBadge.textContent = 'CLEARED';
+      });
+
+      demoTypeBtn.addEventListener('click', () => {
+        if (state.demoInterval) {
+          clearInterval(state.demoInterval);
+          state.demoInterval = null;
+          demoTypeBtn.textContent = 'Auto-Type Demo';
+          return;
+        }
+        const sample = 'Initializing cosmic neural matrix... Miss Jenny AI online and synchronized! ';
+        let idx = 0;
+        demoTypeBtn.textContent = 'Stop Demo';
+        state.demoInterval = setInterval(() => {
+          const ch = sample[idx % sample.length];
+          const upper = ch.toUpperCase();
+          const code = ch === ' ' ? 'Space' : /[A-Z]/.test(upper) ? `Key${upper}` : 'Period';
+          triggerKeystroke(code, ch === ' ' ? 'Space' : upper, true);
+          setTimeout(() => state.activeKeys.delete(code), 90);
+          idx++;
+          if (idx >= sample.length) {
+            clearInterval(state.demoInterval);
+            state.demoInterval = null;
+            demoTypeBtn.textContent = 'Auto-Type Demo';
+          }
+        }, 95);
+      });
+
+      // =========================================================================
+      // 8. CANVAS RESIZING & HIGH-DPI RENDERING LOOP
+      // =========================================================================
+      function resizeCanvas() {
+        const container = document.getElementById('stageContainer');
+        const rect = container.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function drawFourPointStar(cx, cy, outerR, innerR, color, alpha = 1) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const angle = (i * Math.PI) / 4;
+          const x = cx + Math.cos(angle) * r;
+          const y = cy + Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /**
+       * Renders Miss Jenny AI with articulated Bongo-style animation:
+       * 1. Draws full image with subtle cosmic breathing & Bongo head/body bounce.
+       * 2. Dynamically warps/animates the upper-left hand region & lower-right hand region
+       *    downward with glowing cybernetic energy trails when corresponding keys are pressed.
+       */
+      function renderCharacterStage(W, H, timeSec) {
+        if (!state.imgLoaded) return;
+
+        // Calculate cover-fit dimensions preserving aspect ratio
+        const imgAspect = state.img.width / state.img.height;
+        const canvasAspect = W / H;
+        let drawW, drawH, offsetX, offsetY;
+
+        if (canvasAspect > imgAspect) {
+          drawW = W;
+          drawH = W / imgAspect;
+          offsetX = 0;
+          offsetY = (H - drawH) * 0.5;
+        } else {
+          drawH = H;
+          drawW = H * imgAspect;
+          offsetX = (W - drawW) * 0.5;
+          offsetY = 0;
+        }
+
+        // Subtle idle cosmic hover + snappy downward Bongo Cat keystroke squish
+        const idleFloatY = Math.sin(timeSec * 2.1) * 3.0;
+        const bounceY = state.headBounce * 1.15;
+        const scaleSquishX = 1 + state.headBounce * 0.0016;
+        const scaleSquishY = 1 - state.headBounce * 0.0018;
+
+        ctx.save();
+        ctx.translate(W * 0.5, H * 0.5 + idleFloatY + bounceY);
+        ctx.scale(scaleSquishX, scaleSquishY);
+        ctx.translate(-W * 0.5, -H * 0.5);
+
+        // Draw primary character artwork slightly overscaled by 2% to hide edge movement during bounce
+        const pad = 1.025;
+        const pW = drawW * pad;
+        const pH = drawH * pad;
+        const pX = offsetX - (pW - drawW) * 0.5;
+        const pY = offsetY - (pH - drawH) * 0.5;
+
+        ctx.drawImage(state.img, pX, pY, pW, pH);
+
+        // ---------------------------------------------------------------------
+        // Articulated Hand Region Warping (Bongo Cat Tapping Motion)
+        // Aligned to Miss_Jenny_AI.jpeg hand coordinates:
+        // - Upper/Left raised hand: ~ (22%..36% X, 57%..72% Y)
+        // - Lower/Right raised hand: ~ (30%..46% X, 70%..86% Y)
+        // ---------------------------------------------------------------------
+        const iw = state.img.width;
+        const ih = state.img.height;
+
+        // Upper/Left Hand Tap Animation
+        if (state.leftHandTap > 0.15) {
+          const tapOffset = state.leftHandTap * 1.45;
+          const rotAngle = -state.leftHandTap * 0.014;
+          const sx = iw * 0.21;
+          const sy = ih * 0.56;
+          const sw = iw * 0.16;
+          const sh = ih * 0.17;
+
+          const dx = pX + pW * 0.21;
+          const dy = pY + pH * 0.56;
+          const dw = pW * 0.16;
+          const dh = pH * 0.17;
+
+          ctx.save();
+          ctx.translate(dx + dw * 0.85, dy + dh * 0.75 + tapOffset);
+          ctx.rotate(rotAngle);
+          // Soft feathered clip so warped hand blends seamlessly over background
+          ctx.beginPath();
+          ctx.ellipse(-dw * 0.35, -dh * 0.25, dw * 0.48, dh * 0.45, -0.25, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(state.img, sx, sy, sw, sh, -dw * 0.85, -dh * 0.75, dw, dh);
+          ctx.restore();
+
+          // Cybernetic holographic energy ghost hand pulse
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const gradL = ctx.createRadialGradient(
+            dx + dw * 0.45, dy + dh * 0.55 + tapOffset, 2,
+            dx + dw * 0.45, dy + dh * 0.55 + tapOffset, dw * 0.55
+          );
+          gradL.addColorStop(0, `rgba(56, 189, 248, ${Math.min(0.65, state.leftHandTap * 0.045)})`);
+          gradL.addColorStop(1, 'transparent');
+          ctx.fillStyle = gradL;
+          ctx.beginPath();
+          ctx.arc(dx + dw * 0.45, dy + dh * 0.55 + tapOffset, dw * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Lower/Right Hand Tap Animation
+        if (state.rightHandTap > 0.15) {
+          const tapOffset = state.rightHandTap * 1.5;
+          const rotAngle = -state.rightHandTap * 0.015;
+          const sx = iw * 0.29;
+          const sy = ih * 0.70;
+          const sw = iw * 0.18;
+          const sh = ih * 0.17;
+
+          const dx = pX + pW * 0.29;
+          const dy = pY + pH * 0.70;
+          const dw = pW * 0.18;
+          const dh = pH * 0.17;
+
+          ctx.save();
+          ctx.translate(dx + dw * 0.85, dy + dh * 0.65 + tapOffset);
+          ctx.rotate(rotAngle);
+          ctx.beginPath();
+          ctx.ellipse(-dw * 0.35, -dh * 0.2, dw * 0.5, dh * 0.44, -0.15, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(state.img, sx, sy, sw, sh, -dw * 0.85, -dh * 0.65, dw, dh);
+          ctx.restore();
+
+          // Magenta cybernetic energy pulse on lower hand
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const gradR = ctx.createRadialGradient(
+            dx + dw * 0.45, dy + dh * 0.55 + tapOffset, 2,
+            dx + dw * 0.45, dy + dh * 0.55 + tapOffset, dw * 0.55
+          );
+          gradR.addColorStop(0, `rgba(232, 121, 249, ${Math.min(0.65, state.rightHandTap * 0.045)})`);
+          gradR.addColorStop(1, 'transparent');
+          ctx.fillStyle = gradR;
+          ctx.beginPath();
+          ctx.arc(dx + dw * 0.45, dy + dh * 0.55 + tapOffset, dw * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // ---------------------------------------------------------------------
+        // Reactive Cosmic Aura Overlays (Eyes, Third Eye, Yin-Yang Core, Star)
+        // ---------------------------------------------------------------------
+        if (state.showAura) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+
+          const idlePulse = 0.22 + 0.12 * Math.sin(timeSec * 3.2);
+
+          // 1. Floating 4-Point Star Hologram Glow (x: 0.295, y: 0.505)
+          const starAlpha = Math.min(0.85, idlePulse + state.starPulse * 0.45);
+          const starX = pX + pW * 0.296;
+          const starY = pY + pH * 0.502;
+          const starGrad = ctx.createRadialGradient(starX, starY, 4, starX, starY, pW * 0.085);
+          starGrad.addColorStop(0, `rgba(254, 240, 138, ${starAlpha})`);
+          starGrad.addColorStop(0.45, `rgba(56, 189, 248, ${starAlpha * 0.65})`);
+          starGrad.addColorStop(1, 'transparent');
+          ctx.fillStyle = starGrad;
+          ctx.beginPath();
+          ctx.arc(starX, starY, pW * 0.085, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 2. Yin-Yang Chest Core Glow (x: 0.493, y: 0.578)
+          const coreAlpha = Math.min(0.85, idlePulse + state.corePulse * 0.48);
+          const coreX = pX + pW * 0.493;
+          const coreY = pY + pH * 0.578;
+          const coreGrad = ctx.createRadialGradient(coreX, coreY, 4, coreX, coreY, pW * 0.065);
+          coreGrad.addColorStop(0, `rgba(56, 189, 248, ${coreAlpha})`);
+          coreGrad.addColorStop(0.55, `rgba(232, 121, 249, ${coreAlpha * 0.75})`);
+          coreGrad.addColorStop(1, 'transparent');
+          ctx.fillStyle = coreGrad;
+          ctx.beginPath();
+          ctx.arc(coreX, coreY, pW * 0.065, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 3. Forehead Third Eye & Cyber Eyes Glow
+          const eyeAlpha = Math.min(0.75, idlePulse * 0.7 + state.eyePulse * 0.45);
+          const thirdEyeX = pX + pW * 0.496;
+          const thirdEyeY = pY + pH * 0.224;
+          const eyeGrad = ctx.createRadialGradient(thirdEyeX, thirdEyeY, 1, thirdEyeX, thirdEyeY, pW * 0.032);
+          eyeGrad.addColorStop(0, `rgba(192, 132, 252, ${eyeAlpha})`);
+          eyeGrad.addColorStop(0.6, `rgba(56, 189, 248, ${eyeAlpha * 0.7})`);
+          eyeGrad.addColorStop(1, 'transparent');
+          ctx.fillStyle = eyeGrad;
+          ctx.beginPath();
+          ctx.arc(thirdEyeX, thirdEyeY, pW * 0.032, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      /**
+       * Draws the sleek translucent cyan/magenta holographic sci-fi keyboard console
+       * positioned near Miss Jenny AI's hands so keys light up in sync with typing.
+       */
+      function renderHolographicKeyboard(W, H) {
+        renderedKeyHitboxes = [];
+        if (!state.showHoloKeys) return;
+
+        // Responsive sizing & positioning near lower-left/center foreground
+        const isSmall = W < 640;
+        const kbWidth = isSmall ? W * 0.88 : Math.min(W * 0.52, 560);
+        const kbHeight = isSmall ? H * 0.34 : Math.min(H * 0.32, 210);
+        const kbX = isSmall ? (W - kbWidth) * 0.5 : W * 0.06;
+        const kbY = H - kbHeight - (isSmall ? 10 : 18);
+
+        ctx.save();
+
+        // Holographic console backing plate with subtle perspective feel
+        const plateGrad = ctx.createLinearGradient(kbX, kbY, kbX + kbWidth, kbY + kbHeight);
+        plateGrad.addColorStop(0, 'rgba(6, 15, 38, 0.68)');
+        plateGrad.addColorStop(0.5, 'rgba(13, 24, 56, 0.62)');
+        plateGrad.addColorStop(1, 'rgba(24, 12, 46, 0.68)');
+
+        ctx.fillStyle = plateGrad;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.38)';
+        ctx.lineWidth = 1.25;
+        roundRectPath(ctx, kbX, kbY, kbWidth, kbHeight, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        // Top holo scanline header bar
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        roundRectPath(ctx, kbX + 8, kbY + 6, kbWidth - 16, 14, 6);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.78)';
+        ctx.font = '600 9px "Orbitron", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('HOLO-DECK // QUANTUM INPUT MATRIX', kbX + 16, kbY + 13);
+
+        // Render key rows
+        const padX = 12;
+        const topOffset = 26;
+        const bottomPad = 10;
+        const usableW = kbWidth - padX * 2;
+        const usableH = kbHeight - topOffset - bottomPad;
+        const rowCount = HOLO_ROWS.length;
+        const rowGap = 5;
+        const keyH = (usableH - rowGap * (rowCount - 1)) / rowCount;
+
+        HOLO_ROWS.forEach((row, rIdx) => {
+          const y = kbY + topOffset + rIdx * (keyH + rowGap);
+          const colGap = 5;
+
+          if (row.length === 1 && row[0].wide) {
+            // Spacebar row
+            const key = row[0];
+            const w = usableW * 0.64;
+            const x = kbX + (kbWidth - w) * 0.5;
+            drawHoloKey(key, x, y, w, keyH);
+          } else {
+            // Standard row with slight stagger
+            const totalUnits = row.length;
+            const rowWidth = rIdx === 2 ? usableW * 0.88 : usableW;
+            const startX = kbX + (kbWidth - rowWidth) * 0.5;
+            const keyW = (rowWidth - colGap * (totalUnits - 1)) / totalUnits;
+
+            row.forEach((key, cIdx) => {
+              const x = startX + cIdx * (keyW + colGap);
+              drawHoloKey(key, x, y, keyW, keyH);
+            });
+          }
+        });
+
+        ctx.restore();
+      }
+
+      function drawHoloKey(key, x, y, w, h) {
+        const activeInfo = state.activeKeys.get(key.code);
+        const isPressed = Boolean(activeInfo);
+        const pressDepress = isPressed ? 2.5 : 0;
+
+        renderedKeyHitboxes.push({
+          code: key.code,
+          label: key.label,
+          hand: key.hand,
+          x,
+          y,
+          w,
+          h
+        });
+
+        const isLeft = key.hand === 'left';
+        const isBoth = key.hand === 'both';
+
+        const baseBorder = isBoth
+          ? 'rgba(250, 204, 21, 0.45)'
+          : isLeft
+          ? 'rgba(56, 189, 248, 0.42)'
+          : 'rgba(232, 121, 249, 0.42)';
+
+        const activeFill = isBoth
+          ? 'rgba(250, 204, 21, 0.55)'
+          : isLeft
+          ? 'rgba(56, 189, 248, 0.58)'
+          : 'rgba(232, 121, 249, 0.58)';
+
+        const idleFill = 'rgba(15, 23, 42, 0.55)';
+
+        ctx.save();
+        if (isPressed) {
+          ctx.shadowColor = isBoth ? '#fde047' : isLeft ? '#38bdf8' : '#e879f9';
+          ctx.shadowBlur = 14;
+        }
+
+        ctx.fillStyle = isPressed ? activeFill : idleFill;
+        ctx.strokeStyle = isPressed ? '#ffffff' : baseBorder;
+        ctx.lineWidth = isPressed ? 1.5 : 1;
+
+        roundRectPath(ctx, x, y + pressDepress, w, h - pressDepress * 0.5, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Key label
+        ctx.fillStyle = isPressed ? '#ffffff' : isLeft ? '#bae6fd' : isBoth ? '#fef08a' : '#f5d0fe';
+        ctx.font = `700 ${Math.max(10, Math.min(13, h * 0.42))}px "JetBrains Mono", monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(key.label, x + w * 0.5, y + pressDepress + (h - pressDepress * 0.5) * 0.52);
+        ctx.restore();
+      }
+
+      function roundRectPath(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      // =========================================================================
+      // 9. PHYSICS STEP & MAIN ANIMATION LOOP
+      // =========================================================================
+      let lastFrameTime = performance.now();
+
+      function updatePhysics(dt) {
+        // Spring-damper physics for Bongo Cat head bounce & hand taps
+        const stiffness = 240;
+        const damping = 18;
+
+        // Head bounce spring
+        const headForce = -stiffness * state.headBounce - damping * state.headVel;
+        state.headVel += headForce * dt;
+        state.headBounce += state.headVel * dt;
+        if (state.headBounce < 0) {
+          state.headBounce = 0;
+          state.headVel *= -0.25;
+        }
+
+        // Left hand tap spring
+        const leftForce = -310 * state.leftHandTap - 21 * state.leftHandVel;
+        state.leftHandVel += leftForce * dt;
+        state.leftHandTap += state.leftHandVel * dt;
+        if (state.leftHandTap < 0) {
+          state.leftHandTap = 0;
+          state.leftHandVel = 0;
+        }
+
+        // Right hand tap spring
+        const rightForce = -310 * state.rightHandTap - 21 * state.rightHandVel;
+        state.rightHandVel += rightForce * dt;
+        state.rightHandTap += state.rightHandVel * dt;
+        if (state.rightHandTap < 0) {
+          state.rightHandTap = 0;
+          state.rightHandVel = 0;
+        }
+
+        // Decay glow pulses smoothly
+        state.corePulse = Math.max(0, state.corePulse - dt * 3.2);
+        state.starPulse = Math.max(0, state.starPulse - dt * 3.5);
+        state.eyePulse = Math.max(0, state.eyePulse - dt * 3.8);
+
+        // Update ripples
+        for (let i = state.ripples.length - 1; i >= 0; i--) {
+          const rp = state.ripples[i];
+          rp.radius += (rp.maxRadius - rp.radius) * 9 * dt;
+          rp.alpha -= 2.4 * dt;
+          if (rp.alpha <= 0) state.ripples.splice(i, 1);
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.04; // gentle cosmic drift
+          p.alpha -= p.decay;
+          if (p.alpha <= 0) state.particles.splice(i, 1);
+        }
+      }
+
+      function renderParticlesAndRipples(W, H, timeSec) {
+        // Ambient twinkling cosmic motes
+        if (state.showAura) {
+          state.ambientStars.forEach((s) => {
+            const twinkle = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(timeSec * s.speed * 2.5 + s.phase));
+            const sx = s.nx * W;
+            const sy = ((s.ny - timeSec * 0.008 * s.speed) % 1 + 1) % 1 * H;
+            drawFourPointStar(sx, sy, s.size * 2.1, s.size * 0.55, s.hue, twinkle * 0.65);
+          });
+        }
+
+        // Keystroke ripples
+        state.ripples.forEach((rp) => {
+          ctx.save();
+          ctx.strokeStyle = rp.color;
+          ctx.globalAlpha = Math.max(0, rp.alpha);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(rp.x, rp.y, rp.radius, rp.radius * 0.55, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Keystroke spark particles
+        state.particles.forEach((p) => {
+          if (p.isStar) {
+            drawFourPointStar(p.x, p.y, p.size * 2.2, p.size * 0.6, p.color, Math.max(0, p.alpha));
+          } else {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.fillStyle = p.color;
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        });
+      }
+
+      function animateLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        const timeSec = now / 1000;
+
+        const rect = canvas.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+
+        ctx.clearRect(0, 0, W, H);
+
+        updatePhysics(dt);
+        renderCharacterStage(W, H, timeSec);
+        renderParticlesAndRipples(W, H, timeSec);
+        renderHolographicKeyboard(W, H);
+
+        if (Math.floor(now / 250) !== Math.floor((now - dt * 1000) / 250)) {
+          updateWPM();
+        }
+
+        requestAnimationFrame(animateLoop);
+      }
+
+      window.onload = () => {
+        resizeCanvas();
+        requestAnimationFrame(animateLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
